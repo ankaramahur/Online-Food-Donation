@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NourishLink - Surplus Food Rescue Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              500: '#16a34a',
+              600: '#15803d',
+              700: '#166534',
+              900: '#14532d'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-gray-100 text-gray-900 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast" class="fixed top-20 right-5 z-50 transform translate-x-full transition-all duration-300 bg-gray-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center space-x-3 text-sm">
+    <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
+    <span id="toast-msg" class="font-medium">Action successful!</span>
+  </div>
+
+  <!-- ================= AUTH SCREEN (LOGIN / REGISTER) ================= -->
+  <section id="auth-screen" class="fixed inset-0 z-50 bg-slate-900 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
+      
+      <!-- Brand Logo -->
+      <div class="text-center space-y-2">
+        <div class="w-14 h-14 bg-brand-500 rounded-2xl flex items-center justify-center text-white text-2xl font-black mx-auto shadow-lg shadow-brand-500/30">
+          <i class="fa-solid fa-leaf"></i>
+        </div>
+        <h1 class="text-2xl font-black text-gray-900 tracking-tight">Welcome to NourishLink</h1>
+        <p class="text-xs text-gray-500">Connecting surplus food with those who need it most.</p>
+      </div>
+
+      <!-- Auth Form -->
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Email / Username</label>
+          <div class="relative">
+            <i class="fa-solid fa-envelope absolute left-3.5 top-3.5 text-gray-400 text-sm"></i>
+            <input type="email" id="login-email" required value="divyansh@niet.ac.in" class="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Password</label>
+          <div class="relative">
+            <i class="fa-solid fa-lock absolute left-3.5 top-3.5 text-gray-400 text-sm"></i>
+            <input type="password" required value="••••••••" class="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Select Login Role</label>
+          <div class="grid grid-cols-2 gap-2 text-xs font-bold">
+            <label class="flex items-center space-x-2 border border-gray-200 p-2.5 rounded-xl cursor-pointer hover:bg-gray-50">
+              <input type="radio" name="auth-role" value="donor" class="accent-brand-600">
+              <span>Donor</span>
+            </label>
+            <label class="flex items-center space-x-2 border border-gray-200 p-2.5 rounded-xl cursor-pointer hover:bg-gray-50">
+              <input type="radio" name="auth-role" value="ngo" checked class="accent-brand-600">
+              <span>NGO Partner</span>
+            </label>
+            <label class="flex items-center space-x-2 border border-gray-200 p-2.5 rounded-xl cursor-pointer hover:bg-gray-50">
+              <input type="radio" name="auth-role" value="volunteer" class="accent-brand-600">
+              <span>Volunteer</span>
+            </label>
+            <label class="flex items-center space-x-2 border border-gray-200 p-2.5 rounded-xl cursor-pointer hover:bg-gray-50">
+              <input type="radio" name="auth-role" value="admin" class="accent-brand-600">
+              <span>Admin</span>
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-extrabold py-3.5 rounded-xl shadow-lg shadow-brand-600/30 text-sm transition">
+          Sign In to Dashboard
+        </button>
+      </form>
+
+      <div class="text-center pt-2 border-t border-gray-100">
+        <p class="text-xs text-gray-500">Don't have an account? <a href="#" onclick="showToast('Registration is open! Fill details above to sign in.', 'info')" class="text-brand-600 font-bold hover:underline">Register NGO or Donor</a></p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ================= MAIN APPLICATION (HIDDEN UNTIL LOGIN) ================= -->
+  <div id="app-shell" class="hidden flex-1 flex flex-col pb-20 md:pb-0">
+
+    <!-- TOP HEADER BAR -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-40">
+      <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+        
+        <!-- Logo -->
+        <div class="flex items-center space-x-2 cursor-pointer" onclick="switchTab('explore')">
+          <div class="w-9 h-9 bg-brand-500 rounded-xl flex items-center justify-center text-white text-lg font-black shadow-sm">
+            <i class="fa-solid fa-leaf"></i>
+          </div>
+          <div>
+            <span class="text-lg font-extrabold tracking-tight text-gray-900">NourishLink</span>
+            <span id="role-badge" class="hidden sm:inline-block text-[10px] bg-brand-100 text-brand-700 px-2 py-0.5 rounded-full font-bold ml-1 uppercase">NGO</span>
+          </div>
+        </div>
+
+        <!-- Location Picker -->
+        <button onclick="changeLocation()" class="flex items-center space-x-1.5 bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-full text-xs font-semibold transition">
+          <i class="fa-solid fa-location-dot text-brand-500"></i>
+          <span id="current-location" class="max-w-[140px] truncate">Greater Noida • 5 km</span>
+          <i class="fa-solid fa-chevron-down text-[10px] text-gray-500"></i>
+        </button>
+
+        <!-- Role Switcher & User Profile -->
+        <div class="flex items-center space-x-3">
+          <div class="bg-gray-100 p-1 rounded-xl text-xs font-semibold hidden md:flex items-center">
+            <span class="px-2 text-gray-400">Switch Role:</span>
+            <button onclick="setRole('ngo')" id="btn-role-ngo" class="role-btn px-3 py-1 rounded-lg bg-white shadow-xs text-brand-600 font-bold">NGO</button>
+            <button onclick="setRole('donor')" id="btn-role-donor" class="role-btn px-3 py-1 rounded-lg text-gray-600">Donor</button>
+            <button onclick="setRole('volunteer')" id="btn-role-volunteer" class="role-btn px-3 py-1 rounded-lg text-gray-600">Volunteer</button>
+            <button onclick="setRole('admin')" id="btn-role-admin" class="role-btn px-3 py-1 rounded-lg text-gray-600">Admin</button>
+          </div>
+
+          <!-- Logout Button -->
+          <button onclick="handleLogout()" title="Logout" class="w-9 h-9 bg-gray-100 hover:bg-red-50 hover:text-red-600 text-gray-600 rounded-full flex items-center justify-center text-sm transition">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN BODY CONTENT -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 space-y-6">
+
+      <!-- TOP NAV TABS (Desktop + Tablet) -->
+      <div class="flex border-b border-gray-200 overflow-x-auto no-scrollbar space-x-6 text-sm">
+        <button onclick="switchTab('explore')" id="tab-explore" class="tab-btn pb-3 font-bold border-b-2 border-brand-500 text-brand-600 flex items-center space-x-2 whitespace-nowrap">
+          <i class="fa-solid fa-compass"></i> <span>Available Surplus Food</span>
+        </button>
+        <button onclick="switchTab('donated-food')" id="tab-donated-food" class="tab-btn pb-3 font-semibold border-b-2 border-transparent text-gray-500 hover:text-gray-800 flex items-center space-x-2 whitespace-nowrap">
+          <i class="fa-solid fa-box-archive text-amber-500"></i> <span>Donated Food History</span>
+        </button>
+        <button onclick="switchTab('donate')" id="tab-donate" class="tab-btn pb-3 font-semibold border-b-2 border-transparent text-gray-500 hover:text-gray-800 flex items-center space-x-2 whitespace-nowrap">
+          <i class="fa-solid fa-plus-circle text-brand-500"></i> <span>Donate Food</span>
+        </button>
+        <button onclick="switchTab('tracking')" id="tab-tracking" class="tab-btn pb-3 font-semibold border-b-2 border-transparent text-gray-500 hover:text-gray-800 flex items-center space-x-2 whitespace-nowrap">
+          <i class="fa-solid fa-truck-ramp-box"></i> <span>Active Deliveries</span>
+        </button>
+        <button onclick="switchTab('analytics')" id="tab-analytics" class="tab-btn pb-3 font-semibold border-b-2 border-transparent text-gray-500 hover:text-gray-800 flex items-center space-x-2 whitespace-nowrap">
+          <i class="fa-solid fa-chart-line"></i> <span>Role Analytics</span>
+        </button>
+      </div>
+
+      <!-- ================= TAB 1: AVAILABLE FOOD LISTINGS ================= -->
+      <section id="view-explore" class="space-y-6">
+        
+        <!-- Search & Filter Controls -->
+        <div class="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3">
+          <div class="relative flex-1">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-gray-400 text-sm"></i>
+            <input type="text" id="search-input" onkeyup="filterItems()" placeholder="Search restaurant name, curry, bread, fruits..." class="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 shadow-xs">
+          </div>
+          <div class="flex space-x-2 overflow-x-auto no-scrollbar text-xs font-bold">
+            <button onclick="filterCategory('all')" class="cat-filter bg-brand-600 text-white px-4 py-2.5 rounded-xl whitespace-nowrap">All Items</button>
+            <button onclick="filterCategory('Cooked Meals')" class="cat-filter bg-white text-gray-700 hover:bg-gray-50 border border-gray-200 px-4 py-2.5 rounded-xl whitespace-nowrap">Cooked Meals</button>
+            <button onclick="filterCategory('Bakery')" class="cat-filter bg-white text-gray-700 hover:bg-gray-50 border border-gray-200 px-4 py-2.5 rounded-xl whitespace-nowrap">Bakery</button>
+            <button onclick="filterCategory('Produce')" class="cat-filter bg-white text-gray-700 hover:bg-gray-50 border border-gray-200 px-4 py-2.5 rounded-xl whitespace-nowrap">Fresh Produce</button>
+          </div>
+        </div>
+
+        <!-- ITEMS GRID (6 ITEMS) -->
+        <div id="food-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+          <!-- ITEM 1 -->
+          <div class="food-card bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col" data-title="Green Leaf Bistro" data-cat="Cooked Meals">
+            <div class="relative h-48 bg-gray-200">
+              <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80" class="w-full h-full object-cover" alt="Meal">
+              <span class="absolute top-3 left-3 bg-brand-600 text-white text-[10px] font-black px-2.5 py-1 rounded-full uppercase">Expires in 2 hrs</span>
+            </div>
+            <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+              <div>
+                <div class="flex justify-between items-start">
+                  <h3 class="font-bold text-lg text-gray-900">Green Leaf Bistro</h3>
+                  <span class="text-xs font-extrabold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-md">FREE</span>
+                </div>
+                <p class="text-xs text-gray-600 font-semibold mt-1">Vegetable Biryani & Curry (35 Servings)</p>
+                <p class="text-xs text-gray-400 mt-2"><i class="fa-solid fa-location-dot text-brand-500 mr-1"></i> Sector 62, Greater Noida (1.2 km)</p>
+              </div>
+              <button onclick="claimFood('Green Leaf Bistro', '35 Servings Biryani')" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs py-2.5 rounded-xl transition shadow-xs">
+                Request Pickup
+              </button>
+            </div>
+          </div>
+
+          <!-- ITEM 2 -->
+          <div class="food-card bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col" data-title="Daily Fresh Bakery" data-cat="Bakery">
+            <div class="relative h-48 bg-gray-200">
+              <img src="https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=600&q=80" class="w-full h-full object-cover" alt="Bakery">
+              <span class="absolute top-3 left-3 bg-amber-500 text-white text-[10px] font-black px-2.5 py-1 rounded-full uppercase">Collect Before 9 PM</span>
+            </div>
+            <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+              <div>
+                <div class="flex justify-between items-start">
+                  <h3 class="font-bold text-lg text-gray-900">Daily Fresh Bakery</h3>
+                  <span class="text-xs font-extrabold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-md">FREE</span>
+                </div>
+                <p class="text-xs text-gray-600 font-semibold mt-1">Whole Wheat Breads & Croissants (20 Packs)</p>
+                <p class="text-xs text-gray-400 mt-2"><i class="fa-solid fa-location-dot text-brand-500 mr-1"></i> Knowledge Park II (2.4 km)</p>
+              </div>
+              <button onclick="claimFood('Daily Fresh Bakery', '20 Bread Packs')" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs py-2.5 rounded-xl transition shadow-xs">
+                Request Pickup
+              </button>
+            </div>
+          </div>
+
+          <!-- ITEM 3 -->
+          <div class="food-card bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col" data-title="Grand Royal Caterers" data-cat="Cooked Meals">
+            <div class="relative h-48 bg-gray-200">
+              <img src="https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=600&q=80" class="w-full h-full object-cover" alt="Banquet">
+              <span class="absolute top-3 left-3 bg-red-600 text-white text-[10px] font-black px-2.5 py-1 rounded-full uppercase animate-pulse">Urgent • 1 hr left</span>
+            </div>
+            <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+              <div>
+                <div class="flex justify-between items-start">
+                  <h3 class="font-bold text-lg text-gray-900">Grand Royal Caterers</h3>
+                  <span class="text-xs font-extrabold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-md">FREE</span>
+                </div>
+                <p class="text-xs text-gray-600 font-semibold mt-1">Wedding Surplus Paneer & Paneer Tikka (75 Meals)</p>
+                <p class="text-xs text-gray-400 mt-2"><i class="fa-solid fa-location-dot text-brand-500 mr-1"></i> Pari Chowk (3.0 km)</p>
+              </div>
+              <button onclick="claimFood('Grand Royal Caterers', '75 Banquet Meals')" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs py-2.5 rounded-xl transition shadow-xs">
+                Request Pickup
+              </button>
+            </div>
+          </div>
+
+          <!-- ITEM 4 -->
+          <div class="food-card bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col" data-title="Fresh Harvest Market" data-cat="Produce">
+            <div class="relative h-48 bg-gray-200">
+              <img src="https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=600&q=80" class="w-full h-full object-cover" alt="Fruits">
+              <span class="absolute top-3 left-3 bg-blue-600 text-white text-[10px] font-black px-2.5 py-1 rounded-full uppercase">Collect Tomorrow Morning</span>
+            </div>
+            <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+              <div>
+                <div class="flex justify-between items-start">
+                  <h3 class="font-bold text-lg text-gray-900">Fresh Harvest Market</h3>
+                  <span class="text-xs font-extrabold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-md">FREE</span>
+                </div>
+                <p class="text-xs text-gray-600 font-semibold mt-1">Apples, Bananas & Seasonal Greens (25 kg)</p>
+                <p class="text-xs text-gray-400 mt-2"><i class="fa-solid fa-location-dot text-brand-500 mr-1"></i> Alpha 1, Greater Noida (3.8 km)</p>
+              </div>
+              <button onclick="claimFood('Fresh Harvest Market', '25kg Fresh Produce')" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs py-2.5 rounded-xl transition shadow-xs">
+                Request Pickup
+              </button>
+            </div>
+          </div>
+
+          <!-- ITEM 5 -->
+          <div class="food-card bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col" data-title="Urban Pizza Express" data-cat="Cooked Meals">
+            <div class="relative h-48 bg-gray-200">
+              <img src="https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=600&q=80" class="w-full h-full object-cover" alt="Pizza">
+              <span class="absolute top-3 left-3 bg-brand-600 text-white text-[10px] font-black px-2.5 py-1 rounded-full uppercase">Expires in 3 hrs</span>
+            </div>
+            <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+              <div>
+                <div class="flex justify-between items-start">
+                  <h3 class="font-bold text-lg text-gray-900">Urban Pizza Express</h3>
+                  <span class="text-xs font-extrabold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-md">FREE</span>
+                </div>
+                <p class="text-xs text-gray-600 font-semibold mt-1">Unclaimed Prepared Pizzas & Garlic Bread (15 Boxes)</p>
+                <p class="text-xs text-gray-400 mt-2"><i class="fa-solid fa-location-dot text-brand-500 mr-1"></i> Jagat Farm (2.1 km)</p>
+              </div>
+              <button onclick="claimFood('Urban Pizza Express', '15 Pizza Boxes')" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs py-2.5 rounded-xl transition shadow-xs">
+                Request Pickup
+              </button>
+            </div>
+          </div>
+
+          <!-- ITEM 6 -->
+          <div class="food-card bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col" data-title="Sweet Delights Bakery" data-cat="Bakery">
+            <div class="relative h-48 bg-gray-200">
+              <img src="https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=600&q=80" class="w-full h-full object-cover" alt="Cake">
+              <span class="absolute top-3 left-3 bg-amber-500 text-white text-[10px] font-black px-2.5 py-1 rounded-full uppercase">Collect Tonight</span>
+            </div>
+            <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+              <div>
+                <div class="flex justify-between items-start">
+                  <h3 class="font-bold text-lg text-gray-900">Sweet Delights Bakery</h3>
+                  <span class="text-xs font-extrabold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-md">FREE</span>
+                </div>
+                <p class="text-xs text-gray-600 font-semibold mt-1">Assorted Muffins, Cupcakes & Pastries (30 Units)</p>
+                <p class="text-xs text-gray-400 mt-2"><i class="fa-solid fa-location-dot text-brand-500 mr-1"></i> Delta 1 (4.2 km)</p>
+              </div>
+              <button onclick="claimFood('Sweet Delights Bakery', '30 Pastry Units')" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs py-2.5 rounded-xl transition shadow-xs">
+                Request Pickup
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ================= NEW TAB: DONATED SURPLUS FOOD ================= -->
+      <section id="view-donated-food" class="hidden space-y-6">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-gray-200 pb-4 gap-2">
+          <div>
+            <h2 class="text-xl font-extrabold text-gray-900">Donated Food Registry</h2>
+            <p class="text-xs text-gray-500">Track current & past food donations, fulfillment status, and assigned NGO partners.</p>
+          </div>
+          <button onclick="switchTab('donate')" class="bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-xs">
+            <i class="fa-solid fa-plus mr-1.5"></i> Post New Donation
+          </button>
+        </div>
+
+        <!-- DONATION METRICS SUMMARY -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-xs flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-lg">
+              <i class="fa-solid fa-circle-check"></i>
+            </div>
+            <div>
+              <span class="text-[11px] font-bold text-gray-400 uppercase">Successfully Delivered</span>
+              <p class="text-xl font-black text-gray-900">42 Donations</p>
+            </div>
+          </div>
+
+          <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-xs flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-lg">
+              <i class="fa-solid fa-spinner"></i>
+            </div>
+            <div>
+              <span class="text-[11px] font-bold text-gray-400 uppercase">Active / In Pickup</span>
+              <p class="text-xl font-black text-gray-900">3 Pending</p>
+            </div>
+          </div>
+
+          <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-xs flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold text-lg">
+              <i class="fa-solid fa-utensils"></i>
+            </div>
+            <div>
+              <span class="text-[11px] font-bold text-gray-400 uppercase">Total Servings Rescued</span>
+              <p class="text-xl font-black text-gray-900">1,480 Meals</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- DONATED LISTINGS TABLE / CARDS CONTAINER -->
+        <div class="bg-white rounded-3xl border border-gray-200 shadow-xs overflow-hidden">
+          <div class="p-5 border-b border-gray-100 flex justify-between items-center">
+            <h3 class="font-bold text-sm text-gray-900">Recent Food Donation Postings</h3>
+            <span class="text-xs text-gray-400 font-medium">Sorted by: Most Recent</span>
+          </div>
+
+          <div id="donated-list-container" class="divide-y divide-gray-100">
+            
+            <!-- DONATION ITEM 1 -->
+            <div class="p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 hover:bg-gray-50 transition">
+              <div class="flex items-center space-x-4">
+                <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=150&q=80" class="w-16 h-16 rounded-2xl object-cover" alt="Biryani">
+                <div>
+                  <div class="flex items-center space-x-2">
+                    <h4 class="font-bold text-sm text-gray-900">35 Servings Vegetable Biryani & Curry</h4>
+                    <span class="text-[10px] bg-blue-100 text-blue-700 font-extrabold px-2 py-0.5 rounded-md">CLAIMED</span>
+                  </div>
+                  <p class="text-xs text-gray-500 mt-1"><i class="fa-solid fa-store text-gray-400 mr-1"></i> Green Leaf Cafe • Posted Today, 4:30 PM</p>
+                  <p class="text-xs text-gray-600 mt-1 font-medium">Claimed by: <span class="text-brand-600 font-bold">Hope Foundation Shelter</span> (Volunteer Assigned)</p>
+                </div>
+              </div>
+              <div class="flex items-center space-x-2 w-full md:w-auto justify-end">
+                <button onclick="switchTab('tracking')" class="bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold px-3.5 py-2 rounded-xl transition">
+                  <i class="fa-solid fa-truck-fast mr-1"></i> Track Driver
+                </button>
+                <button onclick="showToast('Donation Details ID #D-1029 Sent to Email', 'info')" class="bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-bold px-3.5 py-2 rounded-xl transition">
+                  Receipt
+                </button>
+              </div>
+            </div>
+
+            <!-- DONATION ITEM 2 -->
+            <div class="p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 hover:bg-gray-50 transition">
+              <div class="flex items-center space-x-4">
+                <img src="https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=150&q=80" class="w-16 h-16 rounded-2xl object-cover" alt="Bread">
+                <div>
+                  <div class="flex items-center space-x-2">
+                    <h4 class="font-bold text-sm text-gray-900">20 Whole Wheat Bread Packs & Croissants</h4>
+                    <span class="text-[10px] bg-emerald-100 text-emerald-700 font-extrabold px-2 py-0.5 rounded-md">DELIVERED</span>
+                  </div>
+                  <p class="text-xs text-gray-500 mt-1"><i class="fa-solid fa-store text-gray-400 mr-1"></i> Daily Fresh Bakery • Posted Yesterday, 6:00 PM</p>
+                  <p class="text-xs text-gray-600 mt-1 font-medium">Distributed to: <span class="text-brand-600 font-bold">City Care Orphanage</span> (20/20 Bags Distributed)</p>
+                </div>
+              </div>
+              <div class="flex items-center space-x-2 w-full md:w-auto justify-end">
+                <button onclick="showToast('Impact Certificate downloaded!', 'success')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold px-3.5 py-2 rounded-xl transition">
+                  <i class="fa-solid fa-award mr-1"></i> Tax Certificate
+                </button>
+              </div>
+            </div>
+
+            <!-- DONATION ITEM 3 -->
+            <div class="p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 hover:bg-gray-50 transition">
+              <div class="flex items-center space-x-4">
+                <img src="https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=150&q=80" class="w-16 h-16 rounded-2xl object-cover" alt="Banquet">
+                <div>
+                  <div class="flex items-center space-x-2">
+                    <h4 class="font-bold text-sm text-gray-900">75 Meals Wedding Banquet Surplus Paneer</h4>
+                    <span class="text-[10px] bg-amber-100 text-amber-700 font-extrabold px-2 py-0.5 rounded-md">AVAILABLE / WAITING NGO</span>
+                  </div>
+                  <p class="text-xs text-gray-500 mt-1"><i class="fa-solid fa-store text-gray-400 mr-1"></i> Grand Royal Caterers • Posted 1 hour ago</p>
+                  <p class="text-xs text-gray-600 mt-1 font-medium">Broadcasted to <span class="text-amber-600 font-bold">14 Nearby Verified NGOs</span></p>
+                </div>
+              </div>
+              <div class="flex items-center space-x-2 w-full md:w-auto justify-end">
+                <button onclick="showToast('Bumped listing to top of NGO feed!', 'success')" class="bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-bold px-3.5 py-2 rounded-xl transition">
+                  <i class="fa-solid fa-bullhorn mr-1"></i> Boost Listing
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 3: DONATE FOOD FORM ================= -->
+      <section id="view-donate" class="hidden max-w-xl mx-auto bg-white p-6 sm:p-8 rounded-3xl border border-gray-200 shadow-xs space-y-5">
+        <div class="border-b border-gray-100 pb-3">
+          <h2 class="text-xl font-extrabold text-gray-900">Post Food Donation Listing</h2>
+          <p class="text-xs text-gray-500">Provide details so NGOs & Volunteers can organize instant pickup.</p>
+        </div>
+
+        <form onsubmit="handleDonateSubmit(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Donor Name / Organization</label>
+            <input type="text" id="donate-donor" required value="Green Leaf Cafe" class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Food Items Description</label>
+            <input type="text" id="donate-desc" required placeholder="e.g., 40 Containers of Fried Rice & Dal" class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Quantity / Servings</label>
+              <input type="text" id="donate-qty" required placeholder="e.g., 40 Servings" class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Food Type</label>
+              <select id="donate-cat" class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <option>Cooked Meals</option>
+                <option>Bakery</option>
+                <option>Fresh Produce</option>
+                <option>Packaged Food</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Pickup Location Address</label>
+            <input type="text" required value="Plot 14, Knowledge Park II, Greater Noida" class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+          </div>
+
+          <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-extrabold py-3.5 rounded-xl transition shadow-md text-sm">
+            Publish Food Listing Immediately
+          </button>
+        </form>
+      </section>
+
+      <!-- ================= TAB 4: ACTIVE DELIVERIES & TRACKING ================= -->
+      <section id="view-tracking" class="hidden space-y-4 max-w-2xl mx-auto">
+        <h2 class="text-xl font-extrabold text-gray-900">Live Delivery Tracker</h2>
+
+        <!-- TRACKING CARD -->
+        <div class="bg-white p-6 rounded-3xl border border-gray-200 shadow-xs space-y-5">
+          <div class="flex justify-between items-center border-b border-gray-100 pb-3">
+            <div>
+              <span class="text-xs font-extrabold text-brand-600 bg-brand-50 px-3 py-1 rounded-full">TRACKING ID #NL-8819</span>
+              <h3 class="font-bold text-base text-gray-800 mt-1">35 Servings Biryani $\rightarrow$ Hope Shelter</h3>
+            </div>
+            <span class="text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1 rounded-lg">In Transit</span>
+          </div>
+
+          <!-- PROGRESS BAR -->
+          <div class="relative py-2">
+            <div class="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
+              <div class="bg-brand-500 h-full w-2/3 transition-all duration-500"></div>
+            </div>
+            <div class="flex justify-between text-[11px] font-bold text-gray-500 mt-2">
+              <span class="text-brand-600">✓ Listing Created</span>
+              <span class="text-brand-600">✓ NGO Approved</span>
+              <span class="text-brand-600">🚚 Volunteer On The Way</span>
+              <span class="text-gray-300">Delivered</span>
+            </div>
+          </div>
+
+          <!-- DETAILS -->
+          <div class="grid grid-cols-2 gap-3 text-xs bg-gray-50 p-3.5 rounded-2xl border border-gray-100">
+            <div>
+              <span class="text-gray-400 block font-semibold">Assigned Volunteer</span>
+              <span class="font-bold text-gray-800">Alex Rivera (+91 98765-43210)</span>
+            </div>
+            <div>
+              <span class="text-gray-400 block font-semibold">Estimated Arrival</span>
+              <span class="font-bold text-brand-600">In 18 Minutes</span>
+            </div>
+          </div>
+
+          <div class="flex gap-2">
+            <button onclick="showToast('Calling Volunteer Alex...', 'info')" class="flex-1 bg-brand-600 text-white font-bold text-xs py-2.5 rounded-xl text-center shadow-xs hover:bg-brand-700">
+              <i class="fa-solid fa-phone mr-1"></i> Call Volunteer
+            </button>
+            <button onclick="showToast('Dispatch code confirmed!', 'success')" class="bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-xs px-4 py-2.5 rounded-xl">
+              Verify OTP
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 5: DYNAMIC ROLE-BASED ANALYTICS ================= -->
+      <section id="view-analytics" class="hidden space-y-6">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-gray-200 pb-4 gap-2">
+          <div>
+            <h2 class="text-xl font-extrabold text-gray-900">Role Analytics Dashboard</h2>
+            <p class="text-xs text-gray-500">Showing real-time impact metrics tailored for: <span id="analytics-role-title" class="font-bold text-brand-600 uppercase">NGO Partner</span></p>
+          </div>
+          <span class="text-xs bg-brand-100 text-brand-800 font-bold px-3 py-1 rounded-full"><i class="fa-solid fa-rotate mr-1"></i> Live Data Sync</span>
+        </div>
+
+        <!-- DYNAMIC STATS GRID -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="stats-container">
+          <!-- Dynamically populated via JS -->
+        </div>
+
+        <!-- RECENT ACTIVITY LOG -->
+        <div class="bg-white p-6 rounded-3xl border border-gray-200 shadow-xs space-y-4">
+          <h3 class="font-bold text-sm text-gray-900">Recent Role Activity</h3>
+          <div id="activity-log" class="space-y-3 text-xs">
+            <!-- Dynamically populated via JS -->
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- JAVASCRIPT LOGIC -->
+  <script>
+    // DATA MATRIX FOR ROLE ANALYTICS
+    const roleAnalyticsData = {
+      ngo: {
+        title: "NGO Partner",
+        stats: [
+          { label: "Claims Fulfilled", val: "112 Claims", sub: "↑ +18% this month", icon: "fa-hand-holding-heart", color: "text-emerald-600" },
+          { label: "People Fed", val: "2,840 Meals", sub: "Across 8 local shelters", icon: "fa-utensils", color: "text-brand-600" },
+          { label: "Active Pickups", val: "5 In Progress", sub: "2 volunteers dispatched", icon: "fa-truck-fast", color: "text-blue-600" },
+          { label: "Partner Donors", val: "24 Restaurants", sub: "Active contributors", icon: "fa-store", color: "text-amber-600" }
+        ],
+        logs: [
+          "Claimed '35 Servings Biryani' from Green Leaf Bistro",
+          "Confirmed delivery receipt for 20 Bread Packs from Daily Fresh Bakery",
+          "Assigned Volunteer Alex Rivera to Order #NL-8819"
+        ]
+      },
+      donor: {
+        title: "Food Donor",
+        stats: [
+          { label: "Surplus Donated", val: "48 Postings", sub: "100% claimed", icon: "fa-box-open", color: "text-brand-600" },
+          { label: "Servings Rescued", val: "1,250 Meals", sub: "Zero food wasted", icon: "fa-plate-wheat", color: "text-emerald-600" },
+          { label: "CO2 Prevented", val: "420 kg CO₂", sub: "Environmental impact", icon: "fa-leaf", color: "text-green-600" },
+          { label: "Tax Savings Credit", val: "₹14,500", sub: "80G verified receipt", icon: "fa-receipt", color: "text-blue-600" }
+        ],
+        logs: [
+          "Published listing: '20 Bread Packs' - Daily Fresh Bakery",
+          "Completed pickup confirmation with NGO Hope Foundation",
+          "Received 5-star rating for hygienic packaging"
+        ]
+      },
+      volunteer: {
+        title: "Delivery Volunteer",
+        stats: [
+          { label: "Deliveries Done", val: "38 Rescues", sub: "100% on time", icon: "fa-motorcycle", color: "text-blue-600" },
+          { label: "Distance Traveled", val: "114 km", sub: "Eco-friendly EV/Cycle", icon: "fa-route", color: "text-amber-600" },
+          { label: "Volunteer Hours", val: "28 Hours", sub: "Community contribution", icon: "fa-clock", color: "text-brand-600" },
+          { label: "Volunteer Rating", val: "4.95 ★", sub: "Based on 32 reviews", icon: "fa-star", color: "text-yellow-500" }
+        ],
+        logs: [
+          "Accepted delivery assignment for Order #NL-8819",
+          "Successfully delivered 40 Fruit Bags to Sunshine Orphanage",
+          "Earned 'Gold Rescuer' badge for 30+ completed deliveries"
+        ]
+      },
+      admin: {
+        title: "System Admin",
+        stats: [
+          { label: "Total Platform Donors", val: "1,240 Users", sub: "+45 this week", icon: "fa-users", color: "text-purple-600" },
+          { label: "Registered NGOs", val: "185 Verified", sub: "Active in 12 sectors", icon: "fa-building-ngo", color: "text-brand-600" },
+          { label: "Total Meals Saved", val: "48,200 Meals", sub: "Platform lifetime metric", icon: "fa-chart-pie", color: "text-emerald-600" },
+          { label: "System Health", val: "99.9% Uptime", sub: "Response time < 1.2s", icon: "fa-server", color: "text-blue-600" }
+        ],
+        logs: [
+          "Verified NGO License for 'Hope Foundation Shelter'",
+          "System audit completed: 0 security or latency flags",
+          "Generated monthly food waste impact report"
+        ]
+      }
+    };
+
+    let activeRole = 'ngo';
+
+    // AUTH HANDLING
+    function handleLogin(e) {
+      e.preventDefault();
+      const selectedRole = document.querySelector('input[name="auth-role"]:checked').value;
+      
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      
+      setRole(selectedRole);
+      showToast(`Welcome back! Signed in as ${selectedRole.toUpperCase()}`, 'success');
+    }
+
+    function handleLogout() {
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('auth-screen').classList.remove('hidden');
+      showToast('Logged out successfully', 'info');
+    }
+
+    // ROLE SWITCHING
+    function setRole(role) {
+      activeRole = role;
+
+      // Update Top Nav Buttons
+      document.querySelectorAll('.role-btn').forEach(btn => {
+        btn.classList.remove('bg-white', 'shadow-xs', 'text-brand-600', 'font-bold');
+        btn.classList.add('text-gray-600');
+      });
+
+      const activeBtn = document.getElementById('btn-role-' + role);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-white', 'shadow-xs', 'text-brand-600', 'font-bold');
+        activeBtn.classList.remove('text-gray-600');
+      }
+
+      // Update Role Badge
+      const badge = document.getElementById('role-badge');
+      badge.innerText = role;
+
+      // Render Analytics Data
+      renderAnalytics();
+      showToast(`Switched active view to: ${role.toUpperCase()}`, 'info');
+    }
+
+    // RENDER ANALYTICS CARDS BASED ON ACTIVE ROLE
+    function renderAnalytics() {
+      const data = roleAnalyticsData[activeRole];
+      document.getElementById('analytics-role-title').innerText = data.title;
+
+      const statsContainer = document.getElementById('stats-container');
+      statsContainer.innerHTML = data.stats.map(s => `
+        <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-xs space-y-2">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">${s.label}</span>
+            <i class="fa-solid ${s.icon} ${s.color} text-base"></i>
+          </div>
+          <p class="text-2xl font-black text-gray-900">${s.val}</p>
+          <span class="text-[11px] font-semibold text-gray-500 block">${s.sub}</span>
+        </div>
+      `).join('');
+
+      const logContainer = document.getElementById('activity-log');
+      logContainer.innerHTML = data.logs.map(log => `
+        <div class="flex items-center space-x-3 p-2.5 bg-gray-50 rounded-xl border border-gray-100">
+          <i class="fa-solid fa-circle-dot text-brand-500 text-[10px]"></i>
+          <span class="font-medium text-gray-700">${log}</span>
+        </div>
+      `).join('');
+    }
+
+    // TAB NAVIGATION
+    function switchTab(tabId) {
+      document.querySelectorAll('main > section').forEach(el => el.classList.add('hidden'));
+      document.getElementById('view-' + tabId).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('border-brand-500', 'text-brand-600', 'font-bold');
+        btn.classList.add('border-transparent', 'text-gray-500', 'font-semibold');
+      });
+
+      const activeTab = document.getElementById('tab-' + tabId);
+      if (activeTab) {
+        activeTab.classList.add('border-brand-500', 'text-brand-600', 'font-bold');
+        activeTab.classList.remove('border-transparent', 'text-gray-500', 'font-semibold');
+      }
+    }
+
+    // CLAIM FOOD ACTION
+    function claimFood(establishment, qty) {
+      showToast(`Pickup requested for ${qty} from ${establishment}!`, 'success');
+      switchTab('tracking');
+    }
+
+    // DONATE SUBMIT FORM
+    function handleDonateSubmit(e) {
+      e.preventDefault();
+      const donor = document.getElementById('donate-donor').value;
+      const desc = document.getElementById('donate-desc').value;
+      const qty = document.getElementById('donate-qty').value;
+
+      // Dynamically prepend new item to Donated Food Registry
+      const donatedContainer = document.getElementById('donated-list-container');
+      const newEntryHTML = `
+        <div class="p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 hover:bg-gray-50 transition border-b border-gray-100">
+          <div class="flex items-center space-x-4">
+            <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=150&q=80" class="w-16 h-16 rounded-2xl object-cover" alt="Food">
+            <div>
+              <div class="flex items-center space-x-2">
+                <h4 class="font-bold text-sm text-gray-900">${qty} - ${desc}</h4>
+                <span class="text-[10px] bg-amber-100 text-amber-700 font-extrabold px-2 py-0.5 rounded-md">NEWLY POSTED</span>
+              </div>
+              <p class="text-xs text-gray-500 mt-1"><i class="fa-solid fa-store text-gray-400 mr-1"></i> ${donor} • Posted Just Now</p>
+              <p class="text-xs text-gray-600 mt-1 font-medium">Status: <span class="text-brand-600 font-bold">Alert Sent to Nearby NGOs</span></p>
+            </div>
+          </div>
+          <div class="flex items-center space-x-2 w-full md:w-auto justify-end">
+            <button onclick="showToast('Listing active!', 'info')" class="bg-brand-50 text-brand-700 text-xs font-bold px-3.5 py-2 rounded-xl">
+              Active
+            </button>
+          </div>
+        </div>
+      `;
+      donatedContainer.insertAdjacentHTML('afterbegin', newEntryHTML);
+
+      showToast(`Listing for "${desc}" created & added to Donated Registry!`, 'success');
+      switchTab('donated-food');
+    }
+
+    // SEARCH & CATEGORY FILTERING
+    function filterItems() {
+      const query = document.getElementById('search-input').value.toLowerCase();
+      document.querySelectorAll('.food-card').forEach(card => {
+        const title = card.getAttribute('data-title').toLowerCase();
+        card.style.display = title.includes(query) ? 'flex' : 'none';
+      });
+    }
+
+    function filterCategory(cat) {
+      document.querySelectorAll('.cat-filter').forEach(btn => {
+        btn.classList.remove('bg-brand-600', 'text-white');
+        btn.classList.add('bg-white', 'text-gray-700');
+      });
+      event.target.classList.add('bg-brand-600', 'text-white');
+
+      document.querySelectorAll('.food-card').forEach(card => {
+        if (cat === 'all' || card.getAttribute('data-cat') === cat) {
+          card.style.display = 'flex';
+        } else {
+          card.style.display = 'none';
+        }
+      });
+    }
+
+    function changeLocation() {
+      const newLoc = prompt("Enter location radius:", "Greater Noida • 5 km");
+      if (newLoc) {
+        document.getElementById('current-location').innerText = newLoc;
+        showToast(`Location updated to ${newLoc}`, 'info');
+      }
+    }
+
+    // TOAST UTILITY
+    function showToast(msg, type = 'success') {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-msg');
+      const toastIcon = document.getElementById('toast-icon');
+
+      toastMsg.innerText = msg;
+      if (type === 'success') {
+        toastIcon.className = "fa-solid fa-circle-check text-emerald-400 text-lg";
+      } else {
+        toastIcon.className = "fa-solid fa-circle-info text-blue-400 text-lg";
+      }
+
+      toast.classList.remove('translate-x-full');
+      setTimeout(() => {
+        toast.classList.add('translate-x-full');
+      }, 3000);
+    }
+  </script>
+</body>
+</html>
